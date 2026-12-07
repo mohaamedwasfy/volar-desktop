@@ -59,4 +59,10 @@ contextBridge.exposeInMainWorld("volarDesktop", {
    */
   print: (kind, page) => ipcRenderer.invoke("desktop:print", kind, page),
   openSettings: () => ipcRenderer.send("desktop:settings"),
+  /**
+   * Sends a paper's picture to a customer on WhatsApp: the picture is copied, the customer's chat opens
+   * (WhatsApp Desktop, else WhatsApp Web) and, in WhatsApp Desktop, the picture is pasted into it.
+   * number: 20XXXXXXXXXX, png: the picture → { ok: true, app: "desktop" | "web", pasted } | { ok: false, error }
+   */
+  whatsapp: (/** @type {string} */ number, /** @type {Uint8Array} */ png, /** @type {string} */ text) => ipcRenderer.invoke("desktop:whatsapp", number, png, text),
 });

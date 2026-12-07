@@ -19,7 +19,7 @@
  *
  * The window shows only the program's own screens; any other address opens in the browser.
  */
-const { app, BrowserWindow, Menu, dialog, ipcMain, net, session, shell } = require("electron");
+const { app, BrowserWindow, Menu, clipboard, dialog, ipcMain, nativeImage, net, session, shell } = require("electron");
 const os = require("node:os");
 const { exec, execFile } = require("node:child_process");
 const path = require("node:path");
@@ -308,6 +308,37 @@ ipcMain.handle("desktop:print", async (e, kind, page) => {
 ipcMain.on("desktop:settings", (e) => {
   if (fromScreens(e)) openSettings();
 });
+ipcMain.handle("desktop:whatsapp", async (e, number, png, text) => {
+  if (!fromScreens(e) || typeof number !== "string" || !/^20\d{10}$/.test(number) || !(png instanceof Uint8Array) || png.length > 12_000_000) return { ok: false, error: "refused" };
+  const image = nativeImage.createFromBuffer(Buffer.from(png));
+  if (image.isEmpty()) return { ok: false, error: "bad picture" };
+  clipboard.writeImage(image);
+  const words = typeof text === "string" && text ? `&text=${encodeURIComponent(text.slice(0, 500))}` : "";
+  // WhatsApp Desktop when it is installed: the customer's chat opens and the picture is pasted in (the cashier presses Enter)
+  if (process.platform === "win32" && app.getApplicationNameForProtocol("whatsapp://")) {
+    await shell.openExternal(`whatsapp://send?phone=${number}${words}`);
+    return { ok: true, app: "desktop", pasted: await pasteInWhatsapp() };
+  }
+  await shell.openExternal(`https://web.whatsapp.com/send?phone=${number}${words}`);
+  return { ok: true, app: "web", pasted: false };
+});
+
+/**
+ * Waits for the WhatsApp window (it may still be starting), brings it forward once the chat had time to
+ * open, and pastes. Only WhatsApp's own window gets the keys: if it never comes forward nothing is typed.
+ * @returns {Promise<boolean>}
+ */
+function pasteInWhatsapp() {
+  const script = [
+    "$w = New-Object -ComObject WScript.Shell",
+    "$ok = $false",
+    "for ($i = 0; $i -lt 24 -and -not $ok; $i++) { Start-Sleep -Milliseconds 500; $ok = $w.AppActivate('WhatsApp') }",
+    "if ($ok) { Start-Sleep -Milliseconds 1800; if ($w.AppActivate('WhatsApp')) { Start-Sleep -Milliseconds 300; $w.SendKeys('^v'); 'pasted' } }",
+  ].join("; ");
+  return new Promise((resolve) => {
+    execFile("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", script], { windowsHide: true, timeout: 25_000 }, (err, out) => resolve(!err && String(out).includes("pasted")));
+  });
+}
 
 /**
  * Who this computer is, from the API (at start and every few minutes): stopped or removed in the
