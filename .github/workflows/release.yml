@@ -1,4 +1,4 @@
-# Adds the Mac installers (.dmg, one for Apple-chip Macs and one for Intel Macs) to the GitHub
+# Adds the Mac installers (.dmg, Apple-chip Macs only) to the GitHub
 # Release of a version, only when asked: gh workflow run release.yml --ref v0.7.64 (the version's tag).
 # The Windows installer is built and published from the PC (npm run release, after the version bump
 # is committed and pushed): that makes the tag. A tag alone builds nothing here.
@@ -47,8 +47,6 @@ jobs:
           # each Mac builds for its own chip: the packaged screens carry native files for one chip
           - os: macos-latest
             args: --mac dmg --arm64
-          - os: macos-15-intel
-            args: --mac dmg --x64
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -70,9 +68,22 @@ jobs:
         working-directory: desktop
         env:
           ADMIN_DIR: ../admin
-      - run: npx electron-builder ${{ matrix.args }} --publish always
+      - run: npx electron-builder ${{ matrix.args }} --publish never
+        working-directory: desktop
+      # an app with no signature at all is "damaged" on Apple-chip Macs: check the ad-hoc one, then open it
+      - name: The app is signed and opens
+        working-directory: desktop
+        run: |
+          app="$(ls -d dist/mac-arm64/*.app | head -1)"
+          codesign --verify --deep --strict --verbose=2 "$app"
+          codesign -dv "$app" 2>&1 | grep -i "Signature=adhoc"
+          "$app/Contents/MacOS/VOLAR" > run.log 2>&1 &
+          pid=$!
+          sleep 25
+          kill -0 $pid || { cat run.log; echo "::error::the app closed by itself"; exit 1; }
+          kill $pid; cat run.log | tail -20
+      - name: Add it to the release
         working-directory: desktop
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          # no Apple certificate here: don't go looking for one
-          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: gh release upload "${GITHUB_REF_NAME}" $(ls dist/*.dmg dist/*.dmg.blockmap dist/latest-mac.yml 2>/dev/null) --clobber

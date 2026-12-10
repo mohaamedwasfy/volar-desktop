@@ -43,7 +43,8 @@
     "mac": {
       "target": "dmg",
       "icon": "build/icon.png",
-      "category": "public.app-category.business"
+      "category": "public.app-category.business",
+      "identity": "-"
     },
     "dmg": {
       "artifactName": "${productName}-${version}-${arch}.${ext}"
