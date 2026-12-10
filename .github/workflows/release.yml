@@ -1,6 +1,7 @@
 # Adds the Mac installers (.dmg, one for Apple-chip Macs and one for Intel Macs) to the GitHub
-# Release of a version when its tag is pushed. The Windows installer is built and published from
-# the PC (npm run release, after the version bump is committed and pushed): that makes the tag.
+# Release of a version, only when asked: gh workflow run release.yml --ref v0.7.64 (the version's tag).
+# The Windows installer is built and published from the PC (npm run release, after the version bump
+# is committed and pushed): that makes the tag. A tag alone builds nothing here.
 # Macs don't update by themselves (no Apple certificate): the program tells the user and opens the download.
 # The tag must match "version" in package.json.
 #
@@ -9,8 +10,7 @@
 name: release
 
 on:
-  push:
-    tags: ["v*"]
+  workflow_dispatch:
 
 permissions:
   contents: write
