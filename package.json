@@ -1,7 +1,7 @@
 {
   "name": "volar-desktop",
   "productName": "VOLAR",
-  "version": "0.7.62",
+  "version": "0.7.63",
   "description": "VOLAR for the shop's computers: its own program, working with or without internet.",
   "private": true,
   "main": "src/main.js",
@@ -39,6 +39,14 @@
       "installerIcon": "build/icon.ico",
       "uninstallerIcon": "build/icon.ico",
       "installerHeaderIcon": "build/icon.ico"
+    },
+    "mac": {
+      "target": "dmg",
+      "icon": "build/icon.png",
+      "category": "public.app-category.business"
+    },
+    "dmg": {
+      "artifactName": "${productName}-${version}-${arch}.${ext}"
     },
     "publish": [
       {

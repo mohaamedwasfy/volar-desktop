@@ -1,6 +1,7 @@
-# Builds the Windows installer (.exe only) and publishes it as a GitHub Release
-# when a version tag is pushed (npm version patch && git push origin main --follow-tags). The
-# installed Windows programs find it there and update themselves.
+# Adds the Mac installers (.dmg, one for Apple-chip Macs and one for Intel Macs) to the GitHub
+# Release of a version when its tag is pushed. The Windows installer is built and published from
+# the PC (npm run release, after the version bump is committed and pushed): that makes the tag.
+# Macs don't update by themselves (no Apple certificate): the program tells the user and opens the download.
 # The tag must match "version" in package.json.
 #
 # The screens are packaged from Volar-admin (mohaamedwasfy/volar-dashboard): it's private, so
@@ -43,8 +44,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: windows-latest
-            args: --win nsis
+          # each Mac builds for its own chip: the packaged screens carry native files for one chip
+          - os: macos-latest
+            args: --mac dmg --arm64
+          - os: macos-15-intel
+            args: --mac dmg --x64
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
