@@ -1,7 +1,7 @@
 {
   "name": "volar-desktop",
   "productName": "VOLAR",
-  "version": "0.7.67",
+  "version": "0.7.68",
   "description": "VOLAR for the shop's computers: its own program, working with or without internet.",
   "private": true,
   "main": "src/main.js",
@@ -31,6 +31,7 @@
       "icon": "build/icon.ico"
     },
     "nsis": {
+      "include": "build/installer.nsh",
       "oneClick": false,
       "perMachine": false,
       "allowToChangeInstallationDirectory": true,
